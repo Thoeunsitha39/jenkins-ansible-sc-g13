@@ -1,11 +1,8 @@
 pipeline {
     agent any
 
-    parameters {
-        string(name: 'DH_USERNAME', defaultValue: '', trim: true, description: 'Docker Hub username for DH_TOKEN')
-    }
-
     environment{
+        DH_USERNAME="sitha168"
         DH_IMAGE="reactjs-special-g13"
         TAG="v1.0.${env.BUILD_NUMBER}"
         FULL_IMAGE="${DH_IMAGE}:${TAG}"
@@ -94,8 +91,6 @@ pipeline {
                         set +x
                         set -eu
 
-                        : "${DH_USERNAME:?Docker Hub username is required}"
-
                         DOCKER_CONFIG="$(mktemp -d)"
                         export DOCKER_CONFIG
 
@@ -121,6 +116,7 @@ pipeline {
 
                     sh """
                     ansible worker2 -m ping 
+                    ansible-playbook playbooks/deploy-svc.yaml -e "new_img=${DH_USERNAME}/${FULL_IMAGE}"
                     """
                 }
             }

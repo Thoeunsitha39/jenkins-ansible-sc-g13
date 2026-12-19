@@ -1,8 +1,10 @@
 # Filename: deploy-svc.yaml
 - name: Deploy SVC Playbook 
-  hosts: worker1
+  hosts: worker2
   vars: 
     workspace: /home/sitha/react-app
+    domain_name: "g13-react.sitha.site"
+    service_port: "3000"
   tasks: 
     - name: Create Workspace directory 
       file: 
@@ -13,7 +15,35 @@
         src: ../configs/react-compose.yaml 
         dest: "{{workspace}}/docker-compose.yaml"
 
+    # sudo snap install yq --classic 
+    - name: Install Yq 
+      become: true 
+      community.general.snap: 
+        name: yq 
+        classic: true 
+        state: present 
+
+    - name: Debug New Image Name
+      debug: 
+        msg: "New Image is : {{ new_img }}"
+
+    - name: Update Image Name 
+      command: > 
+        yq -i '.services.react-svc.image="{{ new_img}}"' docker-compose.yaml
+      args: 
+        chdir: "{{workspace}}"
+
     - name: Start Service 
       command: docker compose up -d 
       args: 
         chdir: "{{workspace }}"
+
+    - name: Config Domain name and HTTPS 
+      become: true 
+      script: ../scripts/auto-add-domain.sh "{{domain_name}}" "{{service_port}}" 
+      args: 
+        executable: /bin/bash
+      register: script_result
+    - name: Display Script Results 
+      debug: 
+        var: script_result.stdout_lines     
