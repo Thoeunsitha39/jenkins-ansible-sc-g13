@@ -1,34 +1,23 @@
-#!/bin/basha
-#Usage: This script , auto configure the domain name and https 
-DOMAIN_NAME="$1"
-SERVICE_PORT="$2"
-# check root permission 
-if [ "$EUID" -ne 0 ]; then 
-  echo "ERROR : Please run as root"
-  exit 
-fi
-# check if the paramaters provided 
-if [ -z "${DOMAIN_NAME}" ] || [ -z "${SERVICE_PORT}" ]; then 
-  echo "Please provide the domain name and service port"
-  echo "Usage: sudo bash $0 <domain_name> <service_port>"
-  exit 
+#!/bin/bash
+set -euo pipefail
+
+if (( EUID != 0 )); then
+  echo "Run as root" >&2
+  exit 1
 fi
 
-CONFIG_DIR="/etc/nginx/conf.d"
+DOMAIN_NAME="${1:?Provide a domain name}"
+SERVICE_PORT="${2:?Provide a service port}"
+CONFIG="/etc/nginx/conf.d/${DOMAIN_NAME}.conf"
 
-# if the configuration path already exists , exit the script 
-
-if [ -e "${CONFIG_DIR}/${DOMAIN_NAME}.conf" ]; then
-  echo "${CONFIG_DIR}/${DOMAIN_NAME}.conf Already exists!! "
-  exit 1 
-fi 
-# write sample configuration  
-cat <<EOF | tee "${CONFIG_DIR}/${DOMAIN_NAME}.conf" > /dev/null
+# Preserve Certbot's TLS configuration on subsequent deployments.
+if [[ ! -s "$CONFIG" ]]; then
+  cat > "$CONFIG" <<EOF
 server {
   listen 80;
   listen [::]:80;
   server_name ${DOMAIN_NAME};
-  location / { 
+  location / {
       proxy_pass http://localhost:${SERVICE_PORT};
       proxy_set_header Host \$http_host;
       proxy_set_header X-Real-IP \$remote_addr;
@@ -37,16 +26,11 @@ server {
   }
 }
 EOF
+fi
 
-echo "Testing the configuration of nginx " 
-sudo nginx -t 
-echo "Restart the nginx server " 
-sudo nginx -s reload 
+nginx -t
+nginx -s reload
+certbot --nginx -d "$DOMAIN_NAME" --agree-tos -m khdiamond05@gmail.com \
+  --non-interactive --keep-until-expiring
 
-
-
-# add SSL 
-echo "Adding https for our website " 
-sudo certbot --nginx -d "${DOMAIN_NAME}" --agree-tos -m khdiamond05@gmail.com --non-interactive
-
-echo "Congratulation!! " 
+echo "HTTPS configured for $DOMAIN_NAME"

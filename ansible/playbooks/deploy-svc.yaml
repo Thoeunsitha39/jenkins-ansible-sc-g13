@@ -38,12 +38,31 @@
       args: 
         chdir: "{{workspace }}"
 
-    - name: Config Domain name and HTTPS 
+    - name: Install Nginx and Certbot with the Nginx plugin
+      become: true
+      ansible.builtin.apt:
+        name:
+          - nginx
+          - certbot
+          - python3-certbot-nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Start and enable Nginx
+      become: true
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Configure domain and HTTPS
       become: true 
       script: ../scripts/auto-add-domain.sh "{{domain_name}}" "{{service_port}}" 
       args: 
         executable: /bin/bash
       register: script_result
+
     - name: Display Script Results 
       debug: 
         var: script_result.stdout_lines     
