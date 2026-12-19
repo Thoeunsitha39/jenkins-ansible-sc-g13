@@ -13,7 +13,7 @@ pipeline {
     stages {
         stage('Git Checkout') {
             steps {
-                dir('app') {
+                dir('application'){
                     git 'https://github.com/keoKAY/reactjs-devop8-template.git'
                 }
             }
@@ -76,7 +76,7 @@ pipeline {
 
             steps {
                 sh """
-                docker build -t ${FULL_IMAGE} -f app/prod.Dockerfile app
+               cd application && docker build -t ${DH_IMAGE}:${TAG} -f prod.Dockerfile . 
                 """
             }
                 
@@ -116,12 +116,12 @@ pipeline {
         }
         
         stage("Deploy") {
-            steps {
-                dir('ansible') {
-                    sh '''
-                        ansible worker1 -m ping
-                        ansible-playbook playbooks/deploy-svc.yaml
-                    '''
+          steps{
+                dir('ansible'){
+
+                    sh """
+                    ansible worker2 -m ping 
+                    """
                 }
             }
         }
