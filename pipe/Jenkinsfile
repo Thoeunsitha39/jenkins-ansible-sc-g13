@@ -79,15 +79,34 @@ pipeline {
                 
         }
         
-        stage("Push"){
-            steps{
-                withCredentials([string(credentialsId: 'DH_TOKEN', variable: 'TOKEN')]) {
+        stage("Push") {
+            steps {
+                withCredentials([
+                    string(
+                        credentialsId: 'DH_TOKEN',
+                        variable: 'TOKEN'
+                    )
+                ]) {
                     sh '''
                         set +x
-                        : "${DH_USERNAME:?Set DH_USERNAME in Build with Parameters}"
-                        printf '%s\n' "$TOKEN" | docker login -u "$DH_USERNAME" --password-stdin
+                        set -eu
+
+                        : "${DH_USERNAME:?Docker Hub username is required}"
+
+                        DOCKER_CONFIG="$(mktemp -d)"
+                        export DOCKER_CONFIG
+
+                        trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+
+                        printf '%s' "$TOKEN" | docker login \
+                            -u "$DH_USERNAME" \
+                            --password-stdin
+
                         docker tag "$FULL_IMAGE" "$DH_USERNAME/$FULL_IMAGE"
+
                         docker push "$DH_USERNAME/$FULL_IMAGE"
+
+                        docker logout
                     '''
                 }
             }
