@@ -13,7 +13,9 @@ pipeline {
     stages {
         stage('Git Checkout') {
             steps {
-                git 'https://github.com/keoKAY/reactjs-devop8-template.git'
+                dir('app') {
+                    git 'https://github.com/keoKAY/reactjs-devop8-template.git'
+                }
             }
         }
 
@@ -33,6 +35,7 @@ pipeline {
                         def projectName = 'ReactjsDevOps13template'
                         def projectVersion = '1.0.0' 
                         sh """
+                        cd app
                         ${scannerHome}/bin/sonar-scanner \
                         -Dsonar.projectKey=${projectKey} \
                         -Dsonar.projectName="${projectName}" \
@@ -73,7 +76,7 @@ pipeline {
 
             steps {
                 sh """
-                docker build -t ${DH_IMAGE}:${TAG} -f prod.Dockerfile . 
+                docker build -t ${FULL_IMAGE} -f app/prod.Dockerfile app
                 """
             }
                 
@@ -112,12 +115,14 @@ pipeline {
             }
         }
         
-        stage("Deploy"){
-            steps{
-                sh """
-                ansible worker1 -m ping 
-                ansible-playbook playbooks/deploy-svc.yaml
-                """
+        stage("Deploy") {
+            steps {
+                dir('ansible') {
+                    sh '''
+                        ansible worker1 -m ping
+                        ansible-playbook playbooks/deploy-svc.yaml
+                    '''
+                }
             }
         }
     }
