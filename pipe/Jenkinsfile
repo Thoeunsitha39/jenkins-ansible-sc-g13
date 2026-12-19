@@ -22,25 +22,23 @@ pipeline {
             }
 
             steps{
-                withSonarQubeEnv(
-                    credentialsId: 'SONARQUBE-TOKEN',
-                 installationName: 'sonar-scanner') {
-                script{
-                    def projectKey = 'reactjs-ite-template' 
-                    def projectName = 'ReactjsITEtemplate'
-                    def projectVersion = '1.0.0' 
-                    
-                    sh """
-                    ${scannerHome}/bin/sonar-scanner \
-                    -Dsonar.projectKey=${projectKey} \
-                    -Dsonar.projectName="${projectName}" \
-                    -Dsonar.projectVersion=${projectVersion} \
-                     """   
-                        
-                        }
-            }
+                withSonarQubeEnv(credentialsId: 'SONAR-TOKEN', installationName: 'sonar-scanner') {
 
-            } 
+                    script{
+                        def projectKey = 'reactjs-devops13-template' 
+                        def projectName = 'ReactjsDevOps13template'
+                        def projectVersion = '1.0.0' 
+                        sh """
+                        ${scannerHome}/bin/sonar-scanner \
+                        -Dsonar.projectKey=${projectKey} \
+                        -Dsonar.projectName="${projectName}" \
+                        -Dsonar.projectVersion=${projectVersion} \
+                        """   
+                            
+                    }
+                }
+
+            }
         }
         
         stage("Wait for Quality Gate"){
@@ -66,26 +64,32 @@ pipeline {
                 }
             }
         }
+
         stage('Build Image') {
-                    steps {
-                        sh """
-                        docker build -t ${DH_IMAGE}:${TAG} -f prod.Dockerfile . 
-                        """
-                    }
+
+            steps {
+                sh """
+                docker build -t ${DH_IMAGE}:${TAG} -f prod.Dockerfile . 
+                """
+            }
                 
-                }
+        }
+        
         stage("Push"){
             steps{
-                withCredentials([usernamePassword(credentialsId: 'DOCKERHUB', passwordVariable: 'PASS', usernameVariable: 'NAME')]) {
+                withCredentials([string(credentialsId: 'DH_TOKEN', variable:'TOKEN')]){
+                    sh """
+                    echo ${TOKEN} | docker login -u ${NAME} --password-stdin
+                    """
+                }
                 sh """
                     docker tag ${FULL_IMAGE} ${NAME}/${FULL_IMAGE}
                     docker login -u ${NAME} -p ${PASS}
                     docker push ${NAME}/${FULL_IMAGE}  
                 """
-                }
             }
         }
-
+        
         stage("Deploy"){
             steps{
                 sh """
@@ -94,6 +98,6 @@ pipeline {
                 """
             }
         }
-            }
+    }
 
 }
