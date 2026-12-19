@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    parameters {
+        string(name: 'DH_USERNAME', defaultValue: '', trim: true, description: 'Docker Hub username for DH_TOKEN')
+    }
+
     environment{
         DH_IMAGE="reactjs-special-g13"
         TAG="v1.0.${env.BUILD_NUMBER}"
@@ -77,16 +81,15 @@ pipeline {
         
         stage("Push"){
             steps{
-                withCredentials([string(credentialsId: 'DH_TOKEN', variable:'TOKEN')]){
-                    sh """
-                    echo ${TOKEN} | docker login -u ${NAME} --password-stdin
-                    """
+                withCredentials([string(credentialsId: 'DH_TOKEN', variable: 'TOKEN')]) {
+                    sh '''
+                        set +x
+                        : "${DH_USERNAME:?Set DH_USERNAME in Build with Parameters}"
+                        printf '%s\n' "$TOKEN" | docker login -u "$DH_USERNAME" --password-stdin
+                        docker tag "$FULL_IMAGE" "$DH_USERNAME/$FULL_IMAGE"
+                        docker push "$DH_USERNAME/$FULL_IMAGE"
+                    '''
                 }
-                sh """
-                    docker tag ${FULL_IMAGE} ${NAME}/${FULL_IMAGE}
-                    docker login -u ${NAME} -p ${PASS}
-                    docker push ${NAME}/${FULL_IMAGE}  
-                """
             }
         }
         
